@@ -60,14 +60,26 @@ Run the PDF loader unit tests with:
 python -m pytest tests/test_pdf_loader.py -v
 ```
 
+## Current feature: embedding generation
+
+`src/embeddings.py` uses Sentence Transformers to create local vectors from `data/chunks.json`. The default model is `sentence-transformers/all-MiniLM-L6-v2`, which produces 384-dimensional sentence embeddings and runs on CPU by default. Embeddings are normalized to unit length, generated in batches of 32, and stored with the original chunk text and source metadata in `data/embeddings.json`. The model is downloaded by Sentence Transformers on first use and then reused from its local cache; handbook text is not sent to a paid or remote embedding API.
+
+Run the pipeline from PowerShell with the project's environment:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+python build_embeddings.py
+```
+
+The pipeline checks each chunk against the model tokenizer limit before embedding. Oversized chunks stop the run with a clear message recommending token-aware chunking; a failed run leaves any prior output intact. The reusable `embed_question(question)` function applies the same model and normalization for student questions.
+
 ## Planned features
 
-1. Split extracted text into useful, overlapping chunks.
-2. Embed chunks and persist them in a local vector database.
-3. Retrieve relevant handbook passages for each student question.
-4. Generate concise answers grounded in retrieved passages.
-5. Display source citations and page numbers in a Streamlit chat interface.
-6. Expand tests to cover retrieval and answer citation behavior.
+1. Persist the generated embeddings in a local vector database.
+2. Retrieve relevant handbook passages for each student question.
+3. Generate concise answers grounded in retrieved passages.
+4. Display source citations and page numbers in a Streamlit chat interface.
+5. Expand tests to cover retrieval and answer citation behavior.
 
 ## Setup
 
@@ -78,4 +90,24 @@ From the project directory in PowerShell:
 python -m pip install -r requirements.txt
 ```
 
-> Chunking, embeddings, vector storage, and language-model integration are planned and have not yet been implemented.
+> Vector storage, semantic retrieval, and language-model integration are planned and have not yet been implemented.
+
+## Token-aware chunking
+
+Chunks use the cached fast tokenizer for `sentence-transformers/all-MiniLM-L6-v2` and its offset mappings, so chunk text is sliced from the original page rather than reconstructed from tokens. The defaults are 220 content tokens with 40 tokens of overlap. Final chunks are retokenized with special tokens included and checked against the model's 256-token limit. Paragraph, sentence and word boundaries are preferred when they fit; long paragraphs and unbroken strings are split at tokenizer boundaries. Each page is processed independently, with filename, page number, deterministic chunk ID and actual token count retained.
+
+Current handbook run: 126 extracted pages produced 369 chunks and 369 embeddings. The largest page has 3,263 tokens and 14 pages exceed the tokenizer's 512-token warning threshold. That warning comes from reading offsets for a complete page so it can be split; whole pages are never sent to the embedding model. Before encoding, each chunk is checked with special tokens included. The maximum chunk has 222 tokens, and no chunk exceeds the model's 256-token limit. All 369 vectors have 384 finite values, are normalized, and retain their matching chunk metadata. The complete suite passes all 23 tests when the real model integration check is enabled.
+
+Run the full suite with the cached real tokenizer and model enabled:
+
+```powershell
+$env:RUN_MODEL_INTEGRATION = "1"
+python -m pytest -v --basetemp=".pytest_temp_local" -p no:cacheprovider
+```
+
+Regenerate chunks before embeddings when the source pages or chunk settings change:
+
+```powershell
+python build_chunks.py
+python build_embeddings.py
+```

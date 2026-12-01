@@ -20,6 +20,8 @@ data/*.pdf
 data/**/*.pdf
 *.pdf
 data/extracted_pages.json
+data/chunks.json
+data/embeddings.json
 
 # Test and tooling caches
 .pytest_cache/
@@ -29,3 +31,13 @@ data/extracted_pages.json
 htmlcov/
 .pytest_temp_local/
 .pytest_cache/
+# Locally downloaded Hugging Face / Sentence Transformers model files
+.cache/
+models/
+**/.cache/huggingface/
+.cache/
+.pytest_cache/
+.pytest_temp_local/
+data/extracted_pages.json
+data/chunks.json
+data/embeddings.json
