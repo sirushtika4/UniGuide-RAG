@@ -60,6 +60,23 @@ Run the PDF loader unit tests with:
 python -m pytest tests/test_pdf_loader.py -v
 ```
 
+## Current feature: text chunking
+
+`src/chunking.py` reads page records from `data/extracted_pages.json` and chunks each page independently, so every result retains the correct source page. It prefers paragraph boundaries, then sentence boundaries, then word boundaries; exceptionally long unbroken text is split at the configured hard limit. Chunks overlap by default to preserve context across adjacent passages. Defaults are 800 characters per chunk and 150 characters of overlap, and both settings can be changed through `run_chunking`.
+
+Run chunking independently from the project directory in PowerShell:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+python build_chunks.py
+```
+
+The script writes UTF-8 JSON to `data/chunks.json`, reports page and chunk length statistics, and previews the first three chunk records. Generated chunks are excluded from Git. Run the full test suite with the project's local temporary directory:
+
+```powershell
+python -m pytest -v --basetemp=".pytest_temp_local" -p no:cacheprovider
+```
+
 ## Planned features
 
 1. Split extracted text into useful, overlapping chunks.
@@ -78,4 +95,4 @@ From the project directory in PowerShell:
 python -m pip install -r requirements.txt
 ```
 
-> Chunking, embeddings, vector storage, and language-model integration are planned and have not yet been implemented.
+> Embeddings, vector storage, and language-model integration are planned and have not yet been implemented.

@@ -20,6 +20,7 @@ data/*.pdf
 data/**/*.pdf
 *.pdf
 data/extracted_pages.json
+data/chunks.json
 
 # Test and tooling caches
 .pytest_cache/
