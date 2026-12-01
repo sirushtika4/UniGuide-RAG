@@ -1,0 +1,7 @@
+pypdf
+sentence-transformers
+chromadb
+streamlit
+ollama
+python-dotenv
+pytest

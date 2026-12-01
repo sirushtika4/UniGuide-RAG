@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments and secrets
+.venv/
+venv/
+env/
+.env
+.env.*
+!.env.example
+
+# Vector database data
+vector_db/*
+!vector_db/.gitkeep
+
+# Handbook PDFs and generated documents
+data/*.pdf
+data/**/*.pdf
+*.pdf
+data/extracted_pages.json
+
+# Test and tooling caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.pytest_temp_local/
+.pytest_cache/
