@@ -15,6 +15,13 @@ env/
 vector_db/*
 !vector_db/.gitkeep
 
+# Generated ingestion, chunking, and embedding outputs
+data/*.json
+!data/.gitkeep
+.cache/
+**/sentence_transformers/
+**/huggingface/
+
 # Handbook PDFs and generated documents
 data/*.pdf
 data/**/*.pdf
@@ -29,3 +36,11 @@ data/extracted_pages.json
 htmlcov/
 .pytest_temp_local/
 .pytest_cache/
+vector_db/*
+!vector_db/.gitkeep
+.cache/
+.pytest_cache/
+.pytest_temp_local/
+data/extracted_pages.json
+data/chunks.json
+data/embeddings.json
