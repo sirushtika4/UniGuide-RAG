@@ -24,7 +24,8 @@ class EmbeddingError(ValueError):
     """Raised for invalid inputs, token limits or invalid model results."""
 
 
-def load_embedding_model(model_name: str = DEFAULT_MODEL_NAME, device: str = DEFAULT_DEVICE) -> Any:
+def load_embedding_model(model_name: str = DEFAULT_MODEL_NAME, device: str = DEFAULT_DEVICE,
+                        local_files_only: bool = False) -> Any:
     """Load SentenceTransformer lazily, with a useful dependency/download error."""
     # Keep downloads in the project cache, which is writable in restricted setups.
     os.environ.setdefault("HF_HOME", str(PROJECT_DIR / ".cache" / "huggingface"))
@@ -33,7 +34,7 @@ def load_embedding_model(model_name: str = DEFAULT_MODEL_NAME, device: str = DEF
     except ImportError as exc:
         raise RuntimeError("Sentence Transformers is not installed; install requirements.txt.") from exc
     try:
-        return SentenceTransformer(model_name, device=device)
+        return SentenceTransformer(model_name, device=device, local_files_only=local_files_only)
     except Exception as exc:
         raise RuntimeError(f"Could not load embedding model '{model_name}': {exc}") from exc
 

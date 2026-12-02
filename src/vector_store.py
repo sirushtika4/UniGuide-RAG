@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import chromadb
+from chromadb.config import Settings
 from chromadb.api.models.Collection import Collection
 
 
@@ -117,7 +118,10 @@ def open_database(database_dir: Path = DEFAULT_DATABASE_DIR) -> Any:
     path = Path(database_dir).resolve()
     path.mkdir(parents=True, exist_ok=True)
     try:
-        return chromadb.PersistentClient(path=str(path))
+        return chromadb.PersistentClient(
+            path=str(path),
+            settings=Settings(anonymized_telemetry=False),
+        )
     except Exception as exc:
         raise VectorStoreError(f"Could not open ChromaDB at {path}: {exc}") from exc
 

@@ -15,6 +15,7 @@ UniGuide-RAG/
 |-- vector_db/            # Local persistent ChromaDB data (Git-ignored)
 |-- tests/                # Isolated automated tests
 |-- build_vector_db.py    # ChromaDB build and validation report
+|-- search_handbook.py    # Interactive and one-shot local semantic search
 |-- ingest.py             # PDF extraction entry point
 |-- requirements.txt
 `-- README.md
@@ -53,6 +54,28 @@ python build_vector_db.py --rebuild
 
 The build report shows ChromaDB version, database path, collection setup, input and stored counts, processing time, sample source metadata, and a nearest-vector query smoke test. The expected corpus has 369 records. ChromaDB data, generated JSON, model caches, and temporary test files are excluded from Git; `vector_db/.gitkeep` is retained.
 
+## Step 6: semantic search and retrieval
+
+`src/retrieval.py` opens the existing persistent collection read-only, verifies the MiniLM model, 384 dimensions, normalized-vector setting, and cosine distance, then embeds each student question with the existing `embed_question` function. The retriever uses `query_embeddings`, sorts by cosine distance, and returns the original chunk text and source metadata. Cosine similarity is `1 - distance`; it is a ranking score, not a probability or an answer-confidence claim.
+
+The model loads lazily once per process and is cached for later interactive questions. Retrieval requests the cached local model only (`local_files_only=True`). ChromaDB anonymized telemetry is disabled in the shared persistent-client factory. Top-K defaults to 5 and is capped to the available record count. A minimum similarity threshold can be supplied for experiments, but is disabled by default.
+
+```powershell
+python search_handbook.py
+python search_handbook.py --question "How is GPA calculated?" --top-k 5
+python search_handbook.py --question "What are the examination regulations?" --top-k 3
+python search_handbook.py --question "What are the graduation requirements?" --top-k 5 --min-similarity 0.4
+python search_handbook.py --question "How is GPA calculated?" --show-context
+```
+
+Interactive mode accepts multiple questions and exits on `q`, `exit`, or `quit`. Empty, punctuation-only, and clearly meaningless queries are rejected while short academic queries such as `GPA` remain valid. `--exclude-toc` optionally omits chunks on verified contents PDF pages 4–8; this is a query-time filter and never deletes database records. `--show-context` prints complete retrieved passages with stable chunk IDs, original filenames, PDF pages, and printed handbook pages when identified. These two page number systems are reported separately. Missing databases or collections are reported; search never creates or modifies the database. Model initialization time and per-query embedding time are reported separately, and the loaded model is reused for later interactive queries.
+
+### Manual retrieval evaluation
+
+The local read-only evaluation covered the eight requested questions plus misspelled student queries. It compared Top-K 3, 5, and 10; minimum similarities 0.30, 0.35, 0.40, and 0.45; and retrieval with and without contents exclusion. It is saved in `reports/retrieval_evaluation.md`; it contains handbook excerpts, is Git-ignored, and should not be published without a content review.
+
+Manual labels covered seven answerable questions (the stock-market question has no handbook answer). At K=5, excluding contents changed Hit Rate from 1.000 to 1.000, Precision from 0.457 to 0.543, MRR from 0.821 to 0.905, and Recall from 0.543 to 0.614. The filter materially improved attendance and credits rankings, while no single threshold was safe across the labelled questions: 0.40 and 0.45 dropped a relevant failure-module result. Therefore no minimum threshold is selected as the default. The unrelated stock-market query's best similarity was 0.1881 with contents included and produced no result at the tested 0.40 threshold. Similarity is not calibrated confidence; callers should use the evaluated optional contents exclusion and inspect the supporting passages.
+
 ## Tests
 
 ```powershell
@@ -66,13 +89,15 @@ $env:RUN_MODEL_INTEGRATION = "1"
 python -m pytest -v --basetemp=".pytest_temp_local" -p no:cacheprovider
 ```
 
-Verified on Python 3.14.5 with ChromaDB 1.5.9: **35 passed**, including the real-model integration test. Three deprecation warnings originate in ChromaDB: its telemetry currently calls `asyncio.iscoroutinefunction`, deprecated in Python 3.14 and scheduled for removal in Python 3.16; two additional warnings come from loading ChromaDB's legacy embedding-function configuration during persistence tests. No dependency changes were needed.
+Verified on Python 3.14.5 with ChromaDB 1.5.9: **61 passed**, including the cached real MiniLM tokenizer/embedding check and production retrieval integration check, with `RUN_MODEL_INTEGRATION=1`. Step 6 retrieval unit tests use isolated temporary databases; the real retrieval integration test only reads and queries the production collection. Retrieval validates cosine space through the collection's persisted `hnsw:space` metadata, avoiding ChromaDB's legacy configuration warning on each search. The production collection remained at 369 records after retrieval evaluation.
+
+ChromaDB still emits a telemetry deprecation warning because it calls `asyncio.iscoroutinefunction`, deprecated in Python 3.14 and scheduled for removal in Python 3.16. Two legacy embedding-function configuration warnings remain in the existing vector-store persistence test. No dependency changes were needed.
 
 The Step 3/4 tests were missing because `feature/vector-database` branches directly from `main`; `feature/text-chunking` and `feature/embeddings` are parallel branches in the Git history. The previous chunking and embedding implementations and test modules were restored from commit `82a26f2` (`feature/embeddings`) into the working tree. The ChromaDB implementation was preserved.
 
 ## Next stages
 
-Semantic retrieval for student questions, grounded LLM answer generation, and the Streamlit chat interface are future stages. No chatbot or LLM integration is implemented by Step 5.
+Grounded LLM answer generation and the Streamlit chat interface are future stages. No chatbot or LLM integration is implemented by Step 6.
 
 ## Setup
 

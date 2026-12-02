@@ -34,8 +34,11 @@ data/extracted_pages.json
 .ruff_cache/
 .coverage
 htmlcov/
-.pytest_temp_local/
+.pytest_temp*/
 .pytest_cache/
+
+# Local handbook evaluation report contains retrieved handbook excerpts
+reports/retrieval_evaluation.md
 vector_db/*
 !vector_db/.gitkeep
 .cache/
