@@ -21,6 +21,9 @@ data/*.json
 .cache/
 **/sentence_transformers/
 **/huggingface/
+*.gguf
+models/
+**/models/
 
 # Handbook PDFs and generated documents
 data/*.pdf
@@ -39,6 +42,7 @@ htmlcov/
 
 # Local handbook evaluation report contains retrieved handbook excerpts
 reports/retrieval_evaluation.md
+reports/rag_generation_evaluation.md
 vector_db/*
 !vector_db/.gitkeep
 .cache/

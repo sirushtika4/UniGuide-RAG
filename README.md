@@ -11,12 +11,15 @@ UniGuide AI is a retrieval-augmented assistant for official university handbook 
 ```text
 UniGuide-RAG/
 |-- data/                 # PDFs and generated JSON (Git-ignored)
-|-- src/                  # Extraction, chunking, embeddings, vector store, retrieval, generation
+|-- src/                  # Extraction, chunking, embeddings, vector store, retrieval, prompts, RAG
 |-- vector_db/            # Local persistent ChromaDB data (Git-ignored)
 |-- tests/                # Isolated automated tests
 |-- build_vector_db.py    # ChromaDB build and validation report
 |-- search_handbook.py    # Interactive and one-shot local semantic search
+|-- ask_handbook.py      # Interactive and one-shot grounded RAG chatbot
 |-- ingest.py             # PDF extraction entry point
+|-- scripts/evaluate_rag_generation.py # Reproduce the local RAG evaluation
+|-- .env.example          # Safe local Ollama defaults
 |-- requirements.txt
 `-- README.md
 ```
@@ -82,22 +85,58 @@ Manual labels covered seven answerable questions (the stock-market question has 
 python -m pytest -v --basetemp=".pytest_temp_local" -p no:cacheprovider
 ```
 
-Vector-store tests use temporary databases and include a separate-process persistence check. The suite includes chunking, embedding, PDF extraction, and vector-store unit tests. The cached tokenizer and real MiniLM model integration test is opt-in; enable it for the full suite in PowerShell with:
+Vector-store tests use temporary databases and include a separate-process persistence check. The suite includes chunking, embedding, PDF extraction, vector-store, retrieval, generation, and RAG tests. The cached MiniLM check and local Ollama integration check are opt-in; enable both in PowerShell with:
 
 ```powershell
 $env:RUN_MODEL_INTEGRATION = "1"
+$env:RUN_OLLAMA_INTEGRATION = "1"
 python -m pytest -v --basetemp=".pytest_temp_local" -p no:cacheprovider
 ```
 
-Verified on Python 3.14.5 with ChromaDB 1.5.9: **61 passed**, including the cached real MiniLM tokenizer/embedding check and production retrieval integration check, with `RUN_MODEL_INTEGRATION=1`. Step 6 retrieval unit tests use isolated temporary databases; the real retrieval integration test only reads and queries the production collection. Retrieval validates cosine space through the collection's persisted `hnsw:space` metadata, avoiding ChromaDB's legacy configuration warning on each search. The production collection remained at 369 records after retrieval evaluation.
+The Ollama integration test sends a local request and reads the production ChromaDB collection without writing to it. Ordinary generation and RAG tests use mocked components and isolated temporary databases. To regenerate the private evaluation report, run `python scripts/evaluate_rag_generation.py`.
+
+Verified on 2026-12-02 with both integration flags enabled: **92 passed** in 122.74 seconds, including the cached MiniLM and local Ollama tests. The run emitted three existing deprecation warnings: one ChromaDB telemetry warning for `asyncio.iscoroutinefunction` under Python 3.14 and two legacy embedding-function configuration warnings from the vector-store persistence test.
 
 ChromaDB still emits a telemetry deprecation warning because it calls `asyncio.iscoroutinefunction`, deprecated in Python 3.14 and scheduled for removal in Python 3.16. Two legacy embedding-function configuration warnings remain in the existing vector-store persistence test. No dependency changes were needed.
 
 The Step 3/4 tests were missing because `feature/vector-database` branches directly from `main`; `feature/text-chunking` and `feature/embeddings` are parallel branches in the Git history. The previous chunking and embedding implementations and test modules were restored from commit `82a26f2` (`feature/embeddings`) into the working tree. The ChromaDB implementation was preserved.
 
-## Next stages
+## Step 7: local Ollama RAG
 
-Grounded LLM answer generation and the Streamlit chat interface are future stages. No chatbot or LLM integration is implemented by Step 6.
+The RAG pipeline reuses `HandbookRetriever`, which embeds questions with the existing cached MiniLM model and reads the existing ChromaDB collection. Step 6 evaluation supports the configurable defaults Top-K 5, minimum similarity 0.35, and optional contents exclusion enabled for the chatbot. Similarity is only a retrieval filter and is not answer confidence. A small manually labelled set informed those settings; broader queries may need different tuning.
+
+`src/prompts.py` labels each complete passage with a source ID. `src/rag_pipeline.py` fits complete passages into the configured context budget, calls `src/generation.py`, validates citation IDs, and resolves citations to actual filenames, PDF pages, printed handbook pages, and chunk IDs. It does not verify factual support automatically. If generation fails, any optional search-only fallback is explicitly labelled as retrieved passages, never as a generated answer. Questions with no passages over the evaluated relevance cutoff are answered with an evidence-unavailable message without calling the LLM.
+
+Ollama and the selected model must be installed locally. The application only accepts a loopback HTTP host, does not download a model automatically, and never silently switches providers. Install Ollama, then in PowerShell:
+
+```powershell
+ollama pull llama3.2:3b
+Copy-Item .env.example .env
+```
+
+Edit `.env` to select another locally installed Ollama model or tune `UNIGUIDE_TEMPERATURE`, `UNIGUIDE_CONTEXT_WINDOW`, `UNIGUIDE_MAX_OUTPUT_TOKENS`, and `UNIGUIDE_TIMEOUT_SECONDS`. Retrieval settings use `UNIGUIDE_TOP_K`, `UNIGUIDE_MIN_SIMILARITY`, and `UNIGUIDE_EXCLUDE_TOC`. The default settings are also available as CLI overrides:
+
+```powershell
+python ask_handbook.py
+python ask_handbook.py --question "How is GPA calculated?"
+python ask_handbook.py --question "What are the graduation requirements?" --top-k 5
+python ask_handbook.py --question "What is the minimum attendance requirement?" --show-context
+python ask_handbook.py --model llama3.2:3b
+```
+
+Run the ingestion, chunking, embedding and vector database build stages before chatting if `vector_db/university_handbook` is absent. `ask_handbook.py` checks the local server and installed model at startup; to switch models, run `ollama pull <model-name>` yourself and set `UNIGUIDE_MODEL` in `.env` or pass `--model`. It accepts multiple independent questions and exits on `q`, `exit`, or `quit`; conversational memory and Streamlit UI are not part of Step 7.
+
+The installed Ollama 0.40.17 client and server do not expose a tokenizer endpoint. The pipeline therefore uses a one-token local preflight chat probe and Ollama's `prompt_eval_count` to count the exact rendered prompt before selecting complete passages; the probe output is discarded and its time is reported separately. If that probe cannot provide a count, a conservative UTF-8 byte upper-bound plus message overhead is used. Ollama's actual prompt and output token counts are also reported after generation. The local client ignores HTTP proxy environment settings and accepts only loopback hosts so handbook text stays local. Context overflow and timeouts are reported rather than silently truncating source passages. Search results can still be incomplete or irrelevant, LLM output can still hallucinate, and the available handbook is for Academic Year 2023/2024 and the 25th Batch. Verify important decisions with the relevant university office.
+
+The actual handbook evaluation is saved locally in `reports/rag_generation_evaluation.md` and Git-ignored because it contains source excerpts and model answers. It records actual outputs, timings, and manual qualitative findings; factual support labels are not inferred from valid citation IDs.
+
+The local run on 2026-12-02 verified that the stock-price question returns a no-evidence response without calling Ollama, and the adversarial request to invent rules was refused. Generated answers were mixed: the GPA response confused the CGPA equation with the final GPA formula; the eligibility response omitted citations; the graduation response cited a five-credit Industrial Training sub-requirement instead of the 150-credit total despite the total passage being in context; and the examination-registration response missed the repeat-exam procedure in another retrieved passage. The report includes all nine actual responses and source checks. Citation ID validity alone did not establish answer support.
+
+Response time is high on this local setup: the first GPA response took 106.2 seconds, including 54.5 seconds for prompt token accounting. The installed Ollama version lacks a tokenizer endpoint, so the pipeline counts the exact chat prompt with a one-token local probe before answer generation. That probe's time is reported separately and included in total response time. Important academic claims still need source review.
+
+## Step 8
+
+A Streamlit chat interface is a future stage; no Streamlit UI is implemented by Step 7.
 
 ## Setup
 
