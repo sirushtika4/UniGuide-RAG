@@ -1,8 +1,8 @@
-# RuhEng AI – Intelligent University Handbook Assistant
+# RuhEng AI – University Handbook Assistant
 
 RuhEng AI is an intelligent university handbook assistant designed for students of the Faculty of Engineering, University of Ruhuna. It uses Retrieval-Augmented Generation (RAG), semantic search, ChromaDB and local large language models to provide context-aware answers with verified source identifiers and handbook page references.
 
-**Tagline:** Your handbook. Your questions. Instant answers.
+**Tagline:** Your handbook. Your questions. Intelligent answers.
 
 RuhEng AI is an independent student support project and is not presented as an officially endorsed University of Ruhuna application.
 
@@ -16,8 +16,13 @@ RuhEng AI is an independent student support project and is not presented as an o
 UniGuide-RAG/
 |-- data/                 # PDFs and generated JSON (Git-ignored)
 |-- src/                  # Extraction, chunking, embeddings, vector store, retrieval, prompts, RAG
+|   `-- ui/               # Streamlit layout, state, components, backend adapter and logo
 |-- vector_db/            # Local persistent ChromaDB data (Git-ignored)
-|-- tests/                # Isolated automated tests
+|-- tests/                # Backend tests and Streamlit AppTest coverage
+|-- .streamlit/config.toml # Dark default theme and localhost binding
+|-- app.py                # Streamlit application entry point
+|-- build_chunks.py       # Token-aware chunking entry point
+|-- build_embeddings.py   # Local embedding generation entry point
 |-- build_vector_db.py    # ChromaDB build and validation report
 |-- search_handbook.py    # Interactive and one-shot local semantic search
 |-- ask_handbook.py      # Interactive and one-shot grounded RAG chatbot
@@ -128,7 +133,7 @@ python ask_handbook.py --question "What is the minimum attendance requirement?" 
 python ask_handbook.py --model llama3.2:3b
 ```
 
-Run the ingestion, chunking, embedding and vector database build stages before chatting if `vector_db/university_handbook` is absent. `ask_handbook.py` checks the local server and installed model at startup; to switch models, run `ollama pull <model-name>` yourself and set `UNIGUIDE_MODEL` in `.env` or pass `--model`. It accepts multiple independent questions and exits on `q`, `exit`, or `quit`; conversational memory and Streamlit UI are not part of Step 7.
+Run the ingestion, chunking, embedding and vector database build stages before chatting if `vector_db/university_handbook` is absent. `ask_handbook.py` checks the local server and installed model at startup; to switch models, run `ollama pull <model-name>` yourself and set `UNIGUIDE_MODEL` in `.env` or pass `--model`. It accepts multiple independent questions and exits on `q`, `exit`, or `quit`. Both the CLI and Streamlit UI answer each question independently; the UI history does not provide model memory.
 
 The installed Ollama 0.40.17 client and server do not expose a tokenizer endpoint. The pipeline therefore uses a one-token local preflight chat probe and Ollama's `prompt_eval_count` to count the exact rendered prompt before selecting complete passages; the probe output is discarded and its time is reported separately. If that probe cannot provide a count, a conservative UTF-8 byte upper-bound plus message overhead is used. Ollama's actual prompt and output token counts are also reported after generation. The local client ignores HTTP proxy environment settings and accepts only loopback hosts so handbook text stays local. Context overflow and timeouts are reported rather than silently truncating source passages. Search results can still be incomplete or irrelevant, LLM output can still hallucinate, and the available handbook is for Academic Year 2023/2024 and the 25th Batch. Verify important decisions with the relevant university office.
 
@@ -140,7 +145,31 @@ Response time is high on this local setup: the first GPA response took 106.2 sec
 
 ## Step 8
 
-A Streamlit chat interface is a future stage; no Streamlit UI is implemented by Step 7.
+### RuhEng AI Streamlit chatbot
+
+`app.py` launches the presentation layer in `src/ui/`. It calls the existing `RAGPipeline` through a small locked backend adapter; retrieval, prompt construction, generation, citation validation and abstention remain in the backend modules. The adapter reuses a cached `HandbookRetriever` and local embedding model, and serializes access to shared model/database resources. Chat conversations, settings and feedback stay in Streamlit's per-session state; no history or analytics are sent to an external service.
+
+The UI includes an academic welcome screen, suggested questions, recent conversation selection/rename/delete, retrieval and temperature controls, local Ollama model selection, live database/model status, cited source cards, optional uncited retrieval context, response metrics, retry/regenerate actions, session-local feedback and Markdown/JSON downloads. Downloads can contain student questions and handbook passages; keep them private. The original PDF viewer is not exposed, and the UI does not accept filesystem paths.
+
+The UI uses `st.chat_message`, `st.chat_input`, `st.feedback` and other Streamlit native controls (developed and tested with Streamlit 1.67.0). `.streamlit/config.toml` sets the requested dark navy theme, binds the server to `127.0.0.1`, and disables browser usage statistics. Users can select the light theme from Streamlit's Settings menu; the application follows Streamlit's supported theme override.
+
+Start Ollama locally and ensure the selected model is already installed. RuhEng AI never downloads a model automatically:
+
+```powershell
+ollama serve
+```
+
+In another PowerShell terminal, start the interface:
+
+```powershell
+.\.venv\Scripts\python.exe -m streamlit run app.py --server.address 127.0.0.1
+```
+
+Open the local URL printed by Streamlit (normally `http://127.0.0.1:8501`). Stop the server with `Ctrl+C`. The application uses local ChromaDB, cached MiniLM and the local Ollama endpoint only.
+
+Conversation history is a UI feature only: each question is sent independently through the existing RAG pipeline. The language model does not remember earlier questions, so follow-up questions should include the necessary context. Citation ID validation checks that cited IDs came from retrieved passages; it does not independently prove that generated claims are factually supported. The source handbook is for Academic Year 2023/2024 and the 25th Batch. RuhEng AI is an independent student project, not an official university service; confirm important decisions with the relevant university office.
+
+The UI tests use Streamlit AppTest and mocked backend responses, so ordinary tests do not download models or alter the production database. The full suite includes the prior backend tests and `tests/test_ui.py`; real cached-model and Ollama integration tests remain opt-in as documented above. No screenshot is checked in because the UI was not captured from a browser during implementation.
 
 ## Setup
 

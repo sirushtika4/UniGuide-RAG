@@ -10,6 +10,7 @@ env/
 .env
 .env.*
 !.env.example
+.streamlit/secrets.toml
 
 # Local model files and caches
 .cache/
@@ -44,3 +45,6 @@ htmlcov/
 # Private evaluation reports contain handbook passages and generated answers
 reports/retrieval_evaluation.md
 reports/rag_generation_evaluation.md
+conversation_exports/
+*.conversation.json
+*.conversation.md

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="RuhEng AI academic mark">
+  <rect x="4" y="4" width="120" height="120" rx="30" fill="#142033" stroke="#334155" stroke-width="4"/>
+  <path d="M22 44 64 25l42 19-42 20-42-20Z" fill="#2563EB" stroke="#60A5FA" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M39 55v18c13 12 37 12 50 0V55L64 67 39 55Z" fill="#F1F5F9"/>
+  <path d="M106 44v28" stroke="#60A5FA" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="106" cy="77" r="5" fill="#22C55E"/>
+  <path d="M49 91h30" stroke="#94A3B8" stroke-width="4" stroke-linecap="round"/>
+</svg>
