@@ -1,1 +1,1 @@
-"""Streamlit entry point for the UniGuide AI assistant."""
+"""Streamlit entry point for RuhEng AI, the handbook assistant."""
