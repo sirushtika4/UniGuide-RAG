@@ -1,1 +1,1 @@
-"""UniGuide AI source package."""
+"""RuhEng AI source package."""

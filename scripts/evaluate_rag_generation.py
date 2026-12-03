@@ -56,7 +56,7 @@ def main() -> int:
 
     REPORT_FILE.parent.mkdir(parents=True, exist_ok=True)
     lines = [
-        "# UniGuide-RAG generation evaluation — local Ollama",
+        "# RuhEng AI generation evaluation — local Ollama",
         "",
         f"Run date: {datetime.now().astimezone().isoformat(timespec='seconds')}",
         f"Generation model: `{ready['model_name']}` (local Ollama only)",

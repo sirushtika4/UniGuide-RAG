@@ -109,7 +109,7 @@ def main() -> int:
             print(f"ERROR: {exc}")
             return 2
 
-    print("UniGuide handbook semantic search. Enter 'q', 'exit', or 'quit' to stop.")
+    print("RuhEng AI handbook semantic search. Enter 'q', 'exit', or 'quit' to stop.")
     while True:
         try:
             question = input("\nQuestion: ")

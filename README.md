@@ -1,6 +1,10 @@
-# UniGuide AI - University Handbook Assistant
+# RuhEng AI – Intelligent University Handbook Assistant
 
-UniGuide AI is a retrieval-augmented assistant for official university handbook PDFs. The project keeps document ingestion, chunking, embeddings, vector storage, retrieval, answer generation, and the interface as separate stages.
+RuhEng AI is an intelligent university handbook assistant designed for students of the Faculty of Engineering, University of Ruhuna. It uses Retrieval-Augmented Generation (RAG), semantic search, ChromaDB and local large language models to provide context-aware answers with verified source identifiers and handbook page references.
+
+**Tagline:** Your handbook. Your questions. Instant answers.
+
+RuhEng AI is an independent student support project and is not presented as an officially endorsed University of Ruhuna application.
 
 ## Technology stack
 

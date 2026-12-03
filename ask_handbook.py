@@ -169,7 +169,7 @@ def main() -> int:
     args = _parser().parse_args()
     try:
         pipeline = _make_pipeline(args)
-        print("UniGuide AI — University of Ruhuna Faculty of Engineering Handbook Assistant")
+        print("RuhEng AI — University of Ruhuna Faculty of Engineering Handbook Assistant")
         readiness = pipeline.check_ready()
         print(f"Local Ollama ready: {readiness['model_name']}")
     except (GenerationError, RetrievalError, ValueError) as exc:

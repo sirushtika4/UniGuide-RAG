@@ -11,43 +11,36 @@ env/
 .env.*
 !.env.example
 
-# Vector database data
-vector_db/*
-!vector_db/.gitkeep
-
-# Generated ingestion, chunking, and embedding outputs
-data/*.json
-!data/.gitkeep
+# Local model files and caches
 .cache/
+models/
+**/models/
 **/sentence_transformers/
 **/huggingface/
 *.gguf
-models/
-**/models/
 
-# Handbook PDFs and generated documents
+# Generated handbook data and source PDFs
 data/*.pdf
 data/**/*.pdf
 *.pdf
 data/extracted_pages.json
+data/chunks.json
+data/embeddings.json
 
-# Test and tooling caches
+# Local ChromaDB files (keep the directory placeholder)
+vector_db/*
+!vector_db/.gitkeep
+
+# Test and tooling output
 .pytest_cache/
+.pytest_temp_local/
+.pytest_temp_retrieval/
+.pytest_temp*/
 .mypy_cache/
 .ruff_cache/
 .coverage
 htmlcov/
-.pytest_temp*/
-.pytest_cache/
 
-# Local handbook evaluation report contains retrieved handbook excerpts
+# Private evaluation reports contain handbook passages and generated answers
 reports/retrieval_evaluation.md
 reports/rag_generation_evaluation.md
-vector_db/*
-!vector_db/.gitkeep
-.cache/
-.pytest_cache/
-.pytest_temp_local/
-data/extracted_pages.json
-data/chunks.json
-data/embeddings.json
